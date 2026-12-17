@@ -5,7 +5,8 @@
     "typecheck": "tsc --noEmit",
     "check": "node --env-file=.env src/check.ts",
     "test": "node --test",
-    "compare": "node src/compare.ts"
+    "compare": "node src/compare.ts",
+    "inject": "node src/inject.ts"
   },
   "type": "module",
   "private": true,
