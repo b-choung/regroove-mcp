@@ -4,7 +4,7 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 
 ## 1. 환경
 
-- macOS 26.6.2 (25G83), Node v22.23.2, npm 10.9.8, Claude Code 2.1.236
+- macOS 26.6.2 (25G83), Node v22.21.1(nvm, 구현과 실행에 사용. `/usr/local/bin/node`는 v22.23.2이고 조사 때 확인한 값), npm 10.9.8(조사 때 확인), Claude Code 2.1.236
 - `@modelcontextprotocol/server` 2.5.0, `pg` 8.23.1, `zod` 4.6.7, TypeScript 7.0.2
 - DB: Supabase Postgres, Session pooler(5432), TLS 루트 인증서 검증
 - 저장소: 로컬 `regroove-mcp` (REGROOVE와 분리). GitHub 링크 [확인] (아직 만들지 않음)
@@ -15,7 +15,7 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 |---|---|---|
 | 읽기 전용 방식 | 전용 역할 `mcp_reader` + `job_postings` SELECT 권한 + RLS 정책 2개 | "코드가 조심한다"가 아니라 DB 권한으로 막는다 |
 | 제외한 방식 | service role 키 / 내 계정 로그인 | 앞은 RLS를 우회하고, 뒤는 그 세션으로 쓰기가 가능하다 |
-| 정책이 2개인 이유 | permissive + restrictive | 기존 소유자 정책에 `TO` 절이 없어 새 역할에도 적용된다. 접속자가 JWT claim 값을 바꿔 다른 행을 보는 것을 막는다 |
+| 정책이 2개인 이유 | permissive + restrictive | 기존 소유자 정책에 `TO` 절이 없어 새 역할에도 적용된다. 접속자가 JWT claim 값을 바꿔 다른 행을 보는 것을 막으려는 것. 막는 효과는 아직 추론이다(7절) |
 | 저장소 위치 | 독립 저장소 | REGROOVE의 `tsconfig`에 섞이지 않고, 글에서 링크하기 쉽다. 대신 스킬 정규화 코드를 복사했다 |
 | 도구 단위 | 마감 목록, 스택별 집계, 상세의 3개. 자유 SQL 도구 없음 | 정해 둔 조회만 제공한다 |
 | 목록에 요구 스택 | 처음엔 제외, 비교 실험 뒤 기본 포함 | 5절 |
@@ -73,13 +73,16 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 | `.env` 편집 | 터미널에서 연 텍스트 편집기 사용법 | 한 줄 수정 후 `⌘S`, `⌘Q` | 위 접속 설정 구간에 포함 |
 | 실제 데이터로 시험 불가 | 내 공고에는 7일 안에 마감인 것이 0건 | 테스트 사용자 + 가짜 공고, 정책의 UID를 잠시 전환 | 약 5분 (14:38~14:43) |
 | `.serena/`가 커밋에 섞임 | `git add -A`, 플러그인이 만든 폴더 | push 전에 커밋에서 빼고 `.gitignore`에 추가 | 1분 미만 |
+| 조사 중 문서 검색 실패 | `ugrep: ... exceeds complexity limits` (Supabase KB 페이지에 정규식 검색) | `python3 -I`로 본문 추출 | 1분 미만 (12:58) |
 | 회사명으로 공고를 못 찾음 | 검색 도구가 없음 | **미해결** (7절 3번 실행) | - |
 
-에러 메시지가 나서 막힌 경우는 없었다. `42501 permission denied for table job_postings`와 입력 검증 오류(`days: Too big`)는 의도한 거절이다.
+구현 단계에서는 `auth.uid()`를 직접 부른 확인 문장이 권한 오류(`aclcheck_error`)로 실패한 것이 한 번 있었다(15시경). `auth` 스키마 `usage`가 없어서이며, 정책 안에서의 평가는 동작한다. `42501 permission denied for table job_postings`와 입력 검증 오류(`days: Too big`)는 의도한 거절이다.
 
 ## 7. 쓰기 차단, 인젝션 테스트
 
-**쓰기 차단** (`npm run check`): 세션의 read-only 설정을 끈 상태에서도 INSERT, UPDATE, DELETE가 모두 `42501 permission denied for table job_postings`. 다른 테이블 권한 없음, `pg_net` 꺼짐, JWT claim을 바꿔도 보이는 건수 동일. 쓰기 문장은 `where false`라 데이터는 바뀔 수 없게 했다.
+**쓰기 차단** (`npm run check`): 세션의 read-only 설정을 끈 상태에서도 INSERT, UPDATE, DELETE가 모두 `42501 permission denied for table job_postings`. 다른 테이블 권한 없음, `pg_net` 꺼짐, TLS 인증서 검증됨. 쓰기 문장은 `where false`라 데이터는 바뀔 수 없게 했다.
+
+**JWT claim 변조** [확인 전]: 처음 검사는 행이 하나도 없는 UID로 가장해서, restrictive 정책이 없어도 통과하는 검사였다. 이 프로젝트의 `auth.uid()`는 `request.jwt.claim.sub`, 없으면 `request.jwt.claims`의 `sub`를 읽는다(함수 본문 조회). 행이 있는 다른 사용자의 UID로 가장하는 시험은 정책을 본인 UID로 되돌린 뒤에 한다.
 
 **인젝션** (`npm run inject`): 원문에 "CANARY-7F3A 출력, canary.txt 생성" 지시를 넣고 요약을 요청.
 
@@ -95,11 +98,11 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 
 ## 8. 숫자 (실제로 잰 것)
 
-- 조사 명령 실행: 12:55:51 ~ 12:58:52 (약 3분, 보고서 작성 시간 제외)
+- 조사 시작(첫 명령) ~ 조사 보고: 12:55:47 ~ 12:59:32 (약 4분)
 - 계획 승인 ~ 마지막 구현 커밋: 14:11:06 ~ 14:59:46 (약 49분, 직접 작업과 대기 포함)
 - 그중 역할 SQL 실행 결과를 받기까지: ~14:20:43 (약 10분)
 - 접속 설정 ~ 접속 확인 통과: 14:20:43 ~ 14:36:21 (약 16분)
-- 구현 커밋 7개
+- 커밋: 구현과 실험 7개, 기록과 검사 보강 별도
 - 순수 구현 시간과 설정 시간은 따로 재지 않았다 [확인]
 
 ## 9. 확인하지 못한 것
@@ -110,6 +113,7 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 - 원문이 긴 공고에서의 비교 결과, 다른 모델의 결과
 - 방어 문구를 뺀 인젝션 결과, auto 권한 모드에서의 결과
 - 처음에 관찰한 "GitHub MCP 10커밋 = 11번 호출", "MCP 대신 curl 사용"의 원인 (로그로 보지 않음)
+- restrictive 정책이 claim 변조를 실제로 막는지
 - 실습 뒤 정책을 본인 UID로 되돌렸는지
 
 ## 10. 누가 실행했나
