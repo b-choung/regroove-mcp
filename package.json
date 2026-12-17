@@ -4,7 +4,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "check": "node --env-file=.env src/check.ts",
-    "test": "node --test"
+    "test": "node --test",
+    "compare": "node src/compare.ts"
   },
   "type": "module",
   "private": true,

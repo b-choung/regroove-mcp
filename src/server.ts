@@ -8,6 +8,8 @@ import { countSkills, normalizeSkill } from './skills.ts';
 const pool = createPool();
 pool.on('error', (error) => console.error(error.message));
 
+// 비교 실험용: 1이면 목록에 요구 스택을 함께 담는다 (합친 방식).
+const listSkills = process.env.REGROOVE_LIST_SKILLS === '1';
 const readOnly = { readOnlyHint: true };
 const json = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
@@ -20,7 +22,8 @@ function createServer() {
     'list_deadlines',
     {
       description:
-        '오늘(KST)부터 N일 안에 마감하는 채용 공고 목록. 상시채용, 마감일 없음, 지난 공고는 제외한다. 요구 스택은 get_posting으로 조회한다.',
+        '오늘(KST)부터 N일 안에 마감하는 채용 공고 목록. 상시채용, 마감일 없음, 지난 공고는 제외한다. ' +
+        (listSkills ? '요구 스택을 포함한다.' : '요구 스택은 get_posting으로 조회한다.'),
       inputSchema: z.object({
         days: z.number().int().min(1).max(30).default(7),
         limit: z.number().int().min(1).max(20).default(10),
@@ -34,7 +37,7 @@ function createServer() {
       const { rows } = await pool.query(
         `select id, left(company, 100) as company, left(title, 100) as title,
                 deadline::text, deadline - $1::date as days_left, status, source,
-                count(*) over()::int as total
+                count(*) over()::int as total${listSkills ? ', required_skills[1:50] as required_skills' : ''}
            from public.job_postings
           where not is_rolling and deadline between $1::date and $1::date + $2::int
           order by deadline, company
