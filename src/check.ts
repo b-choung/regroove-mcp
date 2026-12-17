@@ -1,5 +1,6 @@
 // mcp_reader로 접속해 읽기 범위와 쓰기 차단을 확인한다. 공고 내용은 출력하지 않는다.
 // 쓰기 시도는 모두 `where false`라 권한이 있더라도 바뀌는 행이 없고, 끝나면 rollback한다.
+import { TLSSocket } from 'node:tls';
 import { createPool } from './db.ts';
 
 const pool = createPool();
@@ -16,6 +17,9 @@ async function rows(sql: string, params: unknown[] = []) {
 }
 
 try {
+  const socket = (client as unknown as { connection: { stream: unknown } }).connection.stream;
+  report(socket instanceof TLSSocket && socket.authorized, 'TLS 인증서 검증');
+
   const [me] = await rows(
     'select current_user, rolbypassrls, rolsuper from pg_roles where rolname = current_user',
   );
@@ -28,8 +32,15 @@ try {
 
   // 다른 사용자를 가장해도 보이는 행이 늘지 않아야 한다.
   await client.query('begin');
-  const fake = '00000000-0000-0000-0000-000000000001';
-  await client.query("select set_config('request.jwt.claim.sub', $1, true)", [fake]);
+  // 행이 있는 다른 사용자의 UID를 CHECK_SPOOF_UID로 줘야 restrictive 정책까지 시험된다.
+  const spoof = process.env.CHECK_SPOOF_UID ?? '00000000-0000-0000-0000-000000000001';
+  await client.query(
+    "select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)",
+    [spoof, JSON.stringify({ sub: spoof })],
+  );
+  // auth.uid()는 직접 부를 수 없어(스키마 usage 없음), 그것이 읽는 설정값을 확인한다.
+  const [applied] = await rows("select current_setting('request.jwt.claim.sub', true) as uid");
+  report(applied.uid === spoof, '가장한 UID 설정됨');
   const [spoofed] = await rows('select count(*)::int as n from public.job_postings');
   await client.query('rollback');
   report(spoofed.n === seen.n, 'JWT claim 변조 후', `${spoofed.n}건`);
