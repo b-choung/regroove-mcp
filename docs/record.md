@@ -4,7 +4,7 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 
 ## 1. 환경
 
-- macOS 26.6.2 (25G83), Node v22.21.1(nvm, 구현과 실행에 사용. `/usr/local/bin/node`는 v22.23.2이고 조사 때 확인한 값), npm 10.9.8(조사 때 확인), Claude Code 2.1.236
+- macOS 26.6.2 (25G83), Node v22.21.1(nvm, 구현 단계에서 확인. 조사 셸은 v22.23.2였다. nvm에 두 버전이 모두 설치돼 있다. `/usr/local/bin/node`는 v18.16.0이라 이 서버를 실행할 수 없으므로, 등록 명령의 `node`가 어느 것을 가리키는지에 주의), npm 10.9.8(조사 때 확인), Claude Code 2.1.236
 - `@modelcontextprotocol/server` 2.5.0, `pg` 8.23.1, `zod` 4.6.7, TypeScript 7.0.2
 - DB: Supabase Postgres, Session pooler(5432), TLS 루트 인증서 검증
 - 저장소: 로컬 `regroove-mcp` (REGROOVE와 분리). GitHub 링크 [확인] (아직 만들지 않음)
