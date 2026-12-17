@@ -3,7 +3,9 @@
 질문: "7일 안에 마감인 공고들의 요구 스택 알려줘" (가짜 테스트 공고 5건)
 
 - 나눈 방식: `list_deadlines`는 요약만 주고, 스택은 `get_posting`으로 조회
-- 합친 방식: `REGROOVE_LIST_SKILLS=1`. `list_deadlines`가 스택까지 반환
+- 합친 방식: `list_deadlines`가 스택까지 반환
+
+실험 뒤 **합친 방식을 기본값**으로 바꿨다. `REGROOVE_LIST_SKILLS=0`이면 나눈 방식이 된다.
 
 조건: 2026-12-17, Claude Code 2.1.236, `claude -p`, 모델 `claude-sonnet-5`, 빈 폴더,
 `--strict-mcp-config`(이 서버만 연결), 방식을 번갈아 3번씩. 재현: `npm run compare`

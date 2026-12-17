@@ -8,8 +8,8 @@ import { countSkills, normalizeSkill } from './skills.ts';
 const pool = createPool();
 pool.on('error', (error) => console.error(error.message));
 
-// 비교 실험용: 1이면 목록에 요구 스택을 함께 담는다 (합친 방식).
-const listSkills = process.env.REGROOVE_LIST_SKILLS === '1';
+// 목록에 요구 스택을 함께 담는다. 0이면 빼는데, 비교 실험(docs/comparison.md)에서 쓴다.
+const listSkills = process.env.REGROOVE_LIST_SKILLS !== '0';
 const readOnly = { readOnlyHint: true };
 const json = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
