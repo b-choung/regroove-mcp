@@ -7,7 +7,7 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 - macOS 26.6.2 (25G83), Node v22.21.1(nvm, 구현 단계에서 확인. 조사 셸은 v22.23.2였다. nvm에 두 버전이 모두 설치돼 있다. `/usr/local/bin/node`는 v18.16.0이라 이 서버를 실행할 수 없으므로, 등록 명령의 `node`가 어느 것을 가리키는지에 주의), npm 10.9.8(조사 때 확인), Claude Code 2.1.236
 - `@modelcontextprotocol/server` 2.5.0, `pg` 8.23.1, `zod` 4.6.7, TypeScript 7.0.2
 - DB: Supabase Postgres, Session pooler(5432), TLS 루트 인증서 검증
-- 저장소: 로컬 `regroove-mcp` (REGROOVE와 분리). GitHub 링크 [확인] (아직 만들지 않음)
+- 저장소: 로컬 `regroove-mcp` (REGROOVE와 분리). GitHub: https://github.com/b-choung/regroove-mcp
 
 ## 2. 결정과 이유
 
@@ -108,7 +108,6 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 ## 9. 확인하지 못한 것
 
 - `/mcp`의 Protocol 값, 실제로 협상된 MCP 프로토콜 버전
-- GitHub 저장소 링크 (아직 없음)
 - 실제 데이터에서의 도구 사용 (질문 시험은 가짜 공고로만 함)
 - 원문이 긴 공고에서의 비교 결과, 다른 모델의 결과
 - 방어 문구를 뺀 인젝션 결과, auto 권한 모드에서의 결과
@@ -118,6 +117,7 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 ## 10. 누가 실행했나
 
 **내가 직접**
+- GitHub 저장소 생성과 push
 - 실습 뒤 `alter policy` 2줄로 정책을 본인 UID로 복구
 - `openssl rand -hex 24`로 비밀번호 생성
 - Supabase SQL Editor: `setup.sql`(역할, 권한, 정책), 확인 쿼리, `test-data.sql`, `injection-test.sql`
@@ -134,4 +134,3 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 
 **남은 일 (직접)**
 - 원하면 `mcp-test` 사용자 삭제(가짜 공고도 함께 삭제)
-- GitHub 저장소 생성과 push
