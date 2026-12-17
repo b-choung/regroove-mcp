@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "check": "node --env-file=.env src/check.ts"
+    "check": "node --env-file=.env src/check.ts",
+    "test": "node --test"
   },
   "type": "module",
   "private": true,
