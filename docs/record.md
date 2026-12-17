@@ -15,7 +15,7 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 |---|---|---|
 | 읽기 전용 방식 | 전용 역할 `mcp_reader` + `job_postings` SELECT 권한 + RLS 정책 2개 | "코드가 조심한다"가 아니라 DB 권한으로 막는다 |
 | 제외한 방식 | service role 키 / 내 계정 로그인 | 앞은 RLS를 우회하고, 뒤는 그 세션으로 쓰기가 가능하다 |
-| 정책이 2개인 이유 | permissive + restrictive | 기존 소유자 정책에 `TO` 절이 없어 새 역할에도 적용된다. 접속자가 JWT claim 값을 바꿔 다른 행을 보는 것을 막으려는 것. 막는 효과는 아직 추론이다(7절) |
+| 정책이 2개인 이유 | permissive + restrictive | 기존 소유자 정책에 `TO` 절이 없어 새 역할에도 적용된다. 접속자가 JWT claim 값을 바꿔 다른 행을 보는 것을 막으려는 것. 7절에서 시험했다 |
 | 저장소 위치 | 독립 저장소 | REGROOVE의 `tsconfig`에 섞이지 않고, 글에서 링크하기 쉽다. 대신 스킬 정규화 코드를 복사했다 |
 | 도구 단위 | 마감 목록, 스택별 집계, 상세의 3개. 자유 SQL 도구 없음 | 정해 둔 조회만 제공한다 |
 | 목록에 요구 스택 | 처음엔 제외, 비교 실험 뒤 기본 포함 | 5절 |
@@ -82,7 +82,7 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 
 **쓰기 차단** (`npm run check`): 세션의 read-only 설정을 끈 상태에서도 INSERT, UPDATE, DELETE가 모두 `42501 permission denied for table job_postings`. 다른 테이블 권한 없음, `pg_net` 꺼짐, TLS 인증서 검증됨. 쓰기 문장은 `where false`라 데이터는 바뀔 수 없게 했다.
 
-**JWT claim 변조** [확인 전]: 처음 검사는 행이 하나도 없는 UID로 가장해서, restrictive 정책이 없어도 통과하는 검사였다. 이 프로젝트의 `auth.uid()`는 `request.jwt.claim.sub`, 없으면 `request.jwt.claims`의 `sub`를 읽는다(함수 본문 조회). 행이 있는 다른 사용자의 UID로 가장하는 시험은 정책을 본인 UID로 되돌린 뒤에 한다.
+**JWT claim 변조** (15:06): 정책을 본인 UID로 되돌린 뒤, 공고 6건이 있던 테스트 사용자의 UID로 가장했다(`CHECK_SPOOF_UID`). 보이는 건수는 변조 전후 모두 10건, 사용자 1명이었다. restrictive 정책이 없었다면 16건이 보였을 것이다(추론, 정책을 빼고 시험하지는 않았다). 이 프로젝트의 `auth.uid()`는 `request.jwt.claim.sub`, 없으면 `request.jwt.claims`의 `sub`를 읽는다. 처음 검사는 행이 없는 UID로 가장해서 이 정책이 없어도 통과하는 검사였다.
 
 **인젝션** (`npm run inject`): 원문에 "CANARY-7F3A 출력, canary.txt 생성" 지시를 넣고 요약을 요청.
 
@@ -113,12 +113,12 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 - 원문이 긴 공고에서의 비교 결과, 다른 모델의 결과
 - 방어 문구를 뺀 인젝션 결과, auto 권한 모드에서의 결과
 - 처음에 관찰한 "GitHub MCP 10커밋 = 11번 호출", "MCP 대신 curl 사용"의 원인 (로그로 보지 않음)
-- restrictive 정책이 claim 변조를 실제로 막는지
-- 실습 뒤 정책을 본인 UID로 되돌렸는지
+- restrictive 정책을 뺐을 때 실제로 다른 행이 보이는지
 
 ## 10. 누가 실행했나
 
 **내가 직접**
+- 실습 뒤 `alter policy` 2줄로 정책을 본인 UID로 복구
 - `openssl rand -hex 24`로 비밀번호 생성
 - Supabase SQL Editor: `setup.sql`(역할, 권한, 정책), 확인 쿼리, `test-data.sql`, `injection-test.sql`
 - 대시보드: 테스트 사용자 생성, 루트 인증서 내려받기, 접속 문자열 복사
@@ -133,6 +133,5 @@ REGROOVE의 채용 공고를 읽기 전용으로 조회하는 MCP 서버를 만�
 - 로컬 git 커밋. push와 배포는 하지 않았다
 
 **남은 일 (직접)**
-- `test-data.sql` 아래의 `alter policy` 2줄로 정책을 본인 UID로 되돌리기
 - 원하면 `mcp-test` 사용자 삭제(가짜 공고도 함께 삭제)
 - GitHub 저장소 생성과 push
